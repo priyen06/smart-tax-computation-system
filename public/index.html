@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TaxIQ — Smart Tax Computation System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:#09090f; --bg2:#111119; --bg3:#1c1c28; --card:#14141e;
+  --border:rgba(255,255,255,0.07); --border2:rgba(255,255,255,0.14);
+  --text:#eeeef8; --muted:#7a78a0; --accent:#7c6af7; --accent2:#4ecdc4;
+  --accent3:#ffa94d; --danger:#ff6b6b; --success:#69db7c;
+  --poor:#f06292; --mid:#ffa94d; --rich:#4ecdc4; --bill:#b197fc;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;line-height:1.6;min-height:100vh}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:100;background:rgba(9,9,15,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:58px}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:17px;display:flex;align-items:center;gap:10px;letter-spacing:-0.5px}
+.logo svg{background:var(--accent);border-radius:8px;padding:3px}
+.logo-tag{background:rgba(124,106,247,0.2);border:1px solid rgba(124,106,247,0.35);color:var(--accent);font-size:10px;font-family:'DM Mono',monospace;padding:2px 8px;border-radius:20px}
+.nav-tabs{display:flex;gap:4px}
+.tab{padding:6px 16px;border-radius:8px;font-size:13px;color:var(--muted);cursor:pointer;border:none;background:none;font-family:'DM Sans',sans-serif;transition:all .2s}
+.tab:hover{color:var(--text);background:var(--bg3)}
+.tab.active{color:var(--accent);background:rgba(124,106,247,0.12)}
+.api-status{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);font-family:'DM Mono',monospace}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.status-dot.online{background:var(--success);box-shadow:0 0 6px var(--success)}
+
+/* SECTIONS */
+.section{display:none;max-width:1180px;margin:0 auto;padding:2rem}
+.section.active{display:block}
+
+/* HERO */
+.hero{padding:4rem 2rem 2rem;max-width:1180px;margin:0 auto}
+.hero-pill{display:inline-flex;align-items:center;gap:8px;background:rgba(124,106,247,0.1);border:1px solid rgba(124,106,247,0.25);color:var(--accent);font-size:11px;font-family:'DM Mono',monospace;padding:5px 14px;border-radius:30px;margin-bottom:1.5rem}
+h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(2rem,5vw,3.6rem);line-height:1.05;letter-spacing:-2px;margin-bottom:1rem}
+h1 em{font-style:normal;color:var(--accent)}
+.hero-desc{color:var(--muted);font-size:1rem;max-width:520px;line-height:1.8;margin-bottom:2.5rem}
+.stat-strip{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--border);border-radius:14px;overflow:hidden;max-width:680px;background:var(--border)}
+.stat-cell{background:var(--card);padding:1.2rem 1.4rem}
+.stat-v{font-family:'Syne',sans-serif;font-weight:700;font-size:1.7rem;line-height:1}
+.stat-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:4px}
+
+/* CARDS & GRIDS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-bottom:1.5rem}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.4rem}
+.card-title{font-family:'DM Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin-bottom:1rem}
+.metric{font-family:'Syne',sans-serif;font-weight:700;font-size:2rem;line-height:1;margin-bottom:4px}
+.metric-sub{font-size:12px;color:var(--muted)}
+
+/* FORM */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.fg{margin-bottom:1rem}
+label{display:block;font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px}
+input,select,textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:9px;padding:11px 14px;font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border .2s}
+input:focus,select:focus{border-color:var(--accent)}
+select option{background:var(--bg2)}
+.btn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px;font-size:15px;font-weight:600;cursor:pointer;font-family:'Syne',sans-serif;letter-spacing:.3px;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{background:#6b5be6;transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-spin{display:none;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* RESULT PANEL */
+.result-box{background:var(--bg3);border:1px solid var(--border2);border-radius:14px;padding:1.6rem;min-height:400px}
+.result-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;height:400px;color:var(--muted);text-align:center;gap:12px}
+.result-placeholder svg{opacity:.3}
+.r-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.r-row:last-child{border-bottom:none}
+.r-key{color:var(--muted)}
+.r-val{font-family:'DM Mono',monospace;font-weight:500}
+.r-total{background:rgba(124,106,247,0.1);border:1px solid rgba(124,106,247,0.25);border-radius:10px;padding:12px 16px;margin-top:12px;display:flex;justify-content:space-between;align-items:center}
+.r-total-val{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:700;color:var(--accent)}
+.tax-case-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.case-box{border-radius:9px;padding:10px 14px}
+.case-best{background:rgba(105,219,124,.08);border:1px solid rgba(105,219,124,.2)}
+.case-worst{background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.2)}
+.case-lbl{font-size:11px;color:var(--muted);margin-bottom:3px}
+.case-val{font-family:'Syne',sans-serif;font-weight:600;font-size:1.1rem}
+.slab-row2{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.slab-lbl2{min-width:70px;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted)}
+.slab-bar-wrap{flex:1;background:var(--bg2);border-radius:4px;height:7px;overflow:hidden}
+.slab-fill{height:100%;border-radius:4px;transition:width .7s ease}
+.slab-amt{font-family:'DM Mono',monospace;font-size:11px;min-width:70px;text-align:right}
+.badge{display:inline-block;font-size:10px;font-family:'DM Mono',monospace;padding:2px 9px;border-radius:20px}
+.bp{background:rgba(240,98,146,.14);color:var(--poor);border:1px solid rgba(240,98,146,.28)}
+.bm{background:rgba(255,169,77,.14);color:var(--mid);border:1px solid rgba(255,169,77,.28)}
+.br{background:rgba(78,205,196,.14);color:var(--rich);border:1px solid rgba(78,205,196,.28)}
+.bb{background:rgba(177,151,252,.14);color:var(--bill);border:1px solid rgba(177,151,252,.28)}
+.pattern-tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;padding:3px 10px;border-radius:20px;font-family:'DM Mono',monospace}
+.stable{background:rgba(105,219,124,.12);color:var(--success);border:1px solid rgba(105,219,124,.3)}
+.moderate{background:rgba(255,169,77,.12);color:var(--mid);border:1px solid rgba(255,169,77,.3)}
+.volatile{background:rgba(255,107,107,.12);color:var(--danger);border:1px solid rgba(255,107,107,.3)}
+.tip-box{background:rgba(124,106,247,.08);border:1px solid rgba(124,106,247,.2);border-radius:9px;padding:10px 14px;margin-top:10px;font-size:13px}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;padding:9px 14px;border-bottom:1px solid var(--border2);font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;background:var(--bg3)}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+tbody tr:hover{background:var(--bg3)}
+tbody td{padding:9px 14px}
+.mono{font-family:'DM Mono',monospace}
+.e-yes{color:var(--danger);font-size:11px}
+.e-no{color:var(--success);font-size:11px}
+.e-maybe{color:var(--mid);font-size:11px}
+
+/* FILTER TABS */
+.ftabs{display:flex;gap:8px;margin-bottom:1.2rem;flex-wrap:wrap}
+.ftab{background:var(--bg3);border:1px solid var(--border2);color:var(--muted);border-radius:8px;padding:5px 14px;font-size:12px;cursor:pointer;font-family:'DM Mono',monospace;transition:all .2s}
+.ftab.active{background:rgba(124,106,247,.14);color:var(--accent);border-color:rgba(124,106,247,.4)}
+
+/* PAGINATION */
+.pages{display:flex;gap:8px;margin-top:1rem;align-items:center;justify-content:flex-end}
+.pbtn{background:var(--bg3);border:1px solid var(--border2);color:var(--text);border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s}
+.pbtn:hover{border-color:var(--accent);color:var(--accent)}
+.pinfo{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace}
+
+/* SECTION HEADERS */
+h2{font-family:'Syne',sans-serif;font-weight:700;font-size:1.4rem;margin-bottom:.4rem;letter-spacing:-.5px}
+.sec-desc{color:var(--muted);font-size:13px;margin-bottom:1.5rem;line-height:1.7}
+
+/* CHART */
+.ch-wrap{position:relative;width:100%}
+
+/* SIMILAR PROFILES */
+.profile-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.profile-left{display:flex;align-items:center;gap:10px}
+.avatar{width:32px;height:32px;border-radius:50%;background:rgba(124,106,247,.2);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:11px;color:var(--accent);flex-shrink:0}
+
+/* ABOUT STEPS */
+.step-list{display:flex;flex-direction:column;gap:10px}
+.step{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:1.2rem;display:flex;gap:12px;align-items:flex-start}
+.step-n{width:32px;height:32px;border-radius:50%;background:rgba(124,106,247,.14);border:1px solid rgba(124,106,247,.3);color:var(--accent);font-family:'Syne',sans-serif;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.step h3{font-family:'Syne',sans-serif;font-size:14px;font-weight:600;margin-bottom:3px}
+.step p{font-size:12px;color:var(--muted);line-height:1.6}
+
+/* LOADING OVERLAY */
+#loader{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:12px}
+#loader.hidden{display:none}
+.loader-text{font-family:'DM Mono',monospace;font-size:13px;color:var(--muted)}
+.loader-ring{width:36px;height:36px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+
+/* COMPARISON SECTION */
+.compare-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:1rem 0}
+.cmp-card{border-radius:10px;padding:12px 14px;text-align:center}
+.cmp-val{font-family:'Syne',sans-serif;font-weight:700;font-size:1.3rem;margin-bottom:3px}
+.cmp-lbl{font-size:11px;color:var(--muted)}
+
+@media(max-width:768px){
+  .g2,.g3,.g4,.form-row{grid-template-columns:1fr}
+  .stat-strip{grid-template-columns:repeat(2,1fr)}
+  h1{font-size:2rem;letter-spacing:-1px}
+  .nav-tabs{display:none}
+  .tax-case-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="loader-ring"></div>
+  <div class="loader-text">connecting to server...</div>
+</div>
+
+<nav>
+  <div class="logo">
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+      <path d="M5 16L8 9L11.5 13L14 8L17 16" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    TaxIQ
+    <span class="logo-tag">INDIA</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="tab active" onclick="go('home')">Home</button>
+    <button class="tab" onclick="go('dashboard')">Dashboard</button>
+    <button class="tab" onclick="go('calculator')">Calculator</button>
+    <button class="tab" onclick="go('records')">Records</button>
+    <button class="tab" onclick="go('about')">About</button>
+  </div>
+  <div class="api-status">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">checking...</span>
+  </div>
+</nav>
+
+<!-- HOME -->
+<div id="sec-home" class="section active">
+  <div class="hero">
+    <div class="hero-pill">● Smart Tax Computation System · Hackathon 2026</div>
+    <h1>Tax <em>Intelligence</em><br/>for Every Indian</h1>
+    <p class="hero-desc">Probabilistic income pattern analysis meets real Indian tax data. Input your details and get a complete tax report with confidence intervals, pattern classification, and dataset comparison.</p>
+    <div class="stat-strip" id="heroStats">
+      <div class="stat-cell"><div class="stat-v" style="color:var(--accent)">—</div><div class="stat-l">Records</div></div>
+      <div class="stat-cell"><div class="stat-v" style="color:var(--rich)">4</div><div class="stat-l">Income Types</div></div>
+      <div class="stat-cell"><div class="stat-v" style="color:var(--mid)">—</div><div class="stat-l">Feel Exploited</div></div>
+      <div class="stat-cell"><div class="stat-v" style="color:var(--danger)">₹0</div><div class="stat-l">Billionaire Tax</div></div>
+    </div>
+    <br/>
+    <button class="btn" style="width:auto;padding:13px 32px" onclick="go('calculator')">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+      Compute My Tax
+    </button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="sec-dashboard" class="section">
+  <h2>Live Dashboard</h2>
+  <p class="sec-desc">Real-time statistics from the TaxTruth dataset — 250 Indian taxpayers across 20+ cities.</p>
+  <div class="g4" id="dashMetrics">
+    <div class="card"><div class="card-title">Total Records</div><div class="metric" style="color:var(--accent)" id="dm1">—</div><div class="metric-sub">TaxTruth dataset</div></div>
+    <div class="card"><div class="card-title">Avg Tax Rate</div><div class="metric" style="color:var(--mid)" id="dm2">—</div><div class="metric-sub">Across all non-billionaires</div></div>
+    <div class="card"><div class="card-title">Feel Exploited</div><div class="metric" style="color:var(--poor)" id="dm3">—</div><div class="metric-sub">Say "Yes" to exploitation</div></div>
+    <div class="card"><div class="card-title">Billionaires</div><div class="metric" style="color:var(--bill)" id="dm4">—</div><div class="metric-sub">Pay ₹0 tax</div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Average Income by Class</div>
+      <div class="ch-wrap" style="height:230px"><canvas id="ch-income" role="img" aria-label="Average income by class bar chart">Average income by class.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Effective Tax Rate by Class (%)</div>
+      <div class="ch-wrap" style="height:230px"><canvas id="ch-rate" role="img" aria-label="Tax rate by class">Tax rate by class.</canvas></div>
+    </div>
+  </div>
+  <div class="g3">
+    <div class="card">
+      <div class="card-title">Exploitation Sentiment</div>
+      <div class="ch-wrap" style="height:190px"><canvas id="ch-exploit" role="img" aria-label="Exploitation sentiment donut">Exploitation sentiment.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Class Distribution</div>
+      <div class="ch-wrap" style="height:190px"><canvas id="ch-class" role="img" aria-label="Class distribution donut">Class distribution.</canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Exploited % by Class</div>
+      <div class="ch-wrap" style="height:190px"><canvas id="ch-expclass" role="img" aria-label="Exploit pct by class">Exploit percent by class.</canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Top 10 Professions — Avg Monthly Income</div>
+    <div class="ch-wrap" style="height:300px"><canvas id="ch-prof" role="img" aria-label="Income by profession">Income by profession.</canvas></div>
+  </div>
+</div>
+
+<!-- CALCULATOR -->
+<div id="sec-calculator" class="section">
+  <h2>Smart Tax Calculator</h2>
+  <p class="sec-desc">Enter your details below. The system uses probabilistic income analysis (Gaussian distribution) + Indian New Regime slabs to compute your tax report.</p>
+  <div class="g2">
+    <!-- INPUT FORM -->
+    <div class="card">
+      <div class="card-title">Your Details</div>
+      <div class="form-row">
+        <div class="fg">
+          <label>Full Name</label>
+          <input id="f-name" type="text" placeholder="e.g. Priya Sharma"/>
+        </div>
+        <div class="fg">
+          <label>City</label>
+          <input id="f-city" type="text" placeholder="e.g. Chennai, TN"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="fg">
+          <label>Income Class</label>
+          <select id="f-class">
+            <option value="Poor">Poor</option>
+            <option value="MiddleClass" selected>Middle Class</option>
+            <option value="Rich">Rich</option>
+            <option value="Billionaire">Billionaire</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Profession</label>
+          <select id="f-prof">
+            <option>Software Developer</option>
+            <option>IT Engineer</option>
+            <option>Freelancer</option>
+            <option>Teacher</option>
+            <option>Nurse</option>
+            <option>Delivery Partner</option>
+            <option>Small Shop Owner</option>
+            <option>Street Vendor</option>
+            <option>Farmer</option>
+            <option>Corporate Manager</option>
+            <option>CEO</option>
+            <option>Real Estate Agent</option>
+            <option>Auto Driver</option>
+            <option>Rickshaw Puller</option>
+            <option>Labourer</option>
+            <option>Electrician</option>
+            <option>Security Guard</option>
+            <option>Bank Clerk</option>
+            <option>Construction Worker</option>
+            <option>Startup Founder</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="fg">
+        <label>Monthly Income (₹)</label>
+        <input id="f-income" type="number" placeholder="e.g. 45000" min="1"/>
+      </div>
+      <div class="fg">
+        <label>Income Variability (Pattern)</label>
+        <select id="f-var">
+          <option value="stable">Stable — Salaried / Govt (±5% variation)</option>
+          <option value="moderate" selected>Moderate — Business / Shop (±20% variation)</option>
+          <option value="volatile">Volatile — Freelancer / Gig (±40% variation)</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="fg">
+          <label>Section 80C Deductions (₹/yr)</label>
+          <input id="f-deduct" type="number" placeholder="e.g. 150000" value="150000"/>
+        </div>
+        <div class="fg">
+          <label>HRA / Other Deductions (₹/yr)</label>
+          <input id="f-hra" type="number" placeholder="e.g. 60000" value="0"/>
+        </div>
+      </div>
+      <div class="fg">
+        <label>GST Items You Use</label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px" id="gst-checks">
+          <!-- filled by JS -->
+        </div>
+      </div>
+      <br/>
+      <button class="btn" id="calcBtn" onclick="computeTax()">
+        <div class="btn-spin" id="calcSpin"></div>
+        <span id="calcBtnText">Calculate My Tax →</span>
+      </button>
+      <div id="calcError" style="color:var(--danger);font-size:12px;margin-top:8px;display:none"></div>
+    </div>
+
+    <!-- RESULT PANEL -->
+    <div class="result-box" id="resultBox">
+      <div class="result-placeholder" id="resultPlaceholder">
+        <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><rect x="8" y="6" width="32" height="36" rx="4" stroke="#7a78a0" stroke-width="2"/><path d="M16 16h16M16 22h16M16 28h10" stroke="#7a78a0" stroke-width="2" stroke-linecap="round"/></svg>
+        <div style="font-size:14px;font-weight:500">Your tax report will appear here</div>
+        <div style="font-size:12px">Fill in your details and click Calculate</div>
+      </div>
+      <div id="resultContent" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RECORDS -->
+<div id="sec-records" class="section">
+  <h2>Dataset Records</h2>
+  <p class="sec-desc">Browse all records from the TaxTruth dataset. Filter by income class.</p>
+  <div class="ftabs">
+    <button class="ftab active" onclick="loadRecords('All',this)">All</button>
+    <button class="ftab" onclick="loadRecords('Poor',this)">Poor</button>
+    <button class="ftab" onclick="loadRecords('MiddleClass',this)">Middle Class</button>
+    <button class="ftab" onclick="loadRecords('Rich',this)">Rich</button>
+    <button class="ftab" onclick="loadRecords('Billionaire',this)">Billionaire</button>
+  </div>
+  <div class="card">
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>Type</th><th>Profession</th>
+          <th>Monthly Income</th><th>Tax Paid</th><th>Eff. Rate</th>
+          <th>Govt Benefit</th><th>Exploited?</th><th>Location</th>
+        </tr></thead>
+        <tbody id="recordsBody"><tr><td colspan="9" style="text-align:center;padding:2rem;color:var(--muted)">Loading...</td></tr></tbody>
+      </table>
+    </div>
+    <div class="pages">
+      <button class="pbtn" id="prevBtn" onclick="changePage(-1)">← Prev</button>
+      <span class="pinfo" id="pageInfo">—</span>
+      <button class="pbtn" id="nextBtn" onclick="changePage(1)">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<div id="sec-about" class="section">
+  <h2>System Architecture</h2>
+  <p class="sec-desc">A full-stack tax computation system built with Node.js backend + HTML/CSS/JS frontend, powered by the TaxTruth dataset.</p>
+  <div class="g2">
+    <div>
+      <div class="card-title" style="margin-bottom:1rem">OOP Class Design (Java)</div>
+      <div class="step-list">
+        <div class="step"><div class="step-n">1</div><div><h3>Taxpayer.java</h3><p>Core entity: name, incomeType, profession, monthly income[], city. Implements Taxable interface.</p></div></div>
+        <div class="step"><div class="step-n">2</div><div><h3>IncomeAnalyzer.java</h3><p>Computes mean, variance, std deviation, CV. Classifies STABLE / MODERATE / VOLATILE using Gaussian distribution.</p></div></div>
+        <div class="step"><div class="step-n">3</div><div><h3>TaxCalculator.java</h3><p>Applies New Regime slabs. Computes effective rate, marginal rate, 95% confidence interval, best/worst tax.</p></div></div>
+        <div class="step"><div class="step-n">4</div><div><h3>TaxReport.java</h3><p>Generates final output with dataset comparison, similar profiles, and monthly savings recommendation.</p></div></div>
+        <div class="step"><div class="step-n">5</div><div><h3>DataLoader.java</h3><p>Reads TaxTruth CSV, maps columns to Taxpayer objects, feeds IncomeAnalyzer for statistical comparison.</p></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="card-title" style="margin-bottom:1rem">New Regime Tax Slabs (2024-25)</div>
+      <div class="card" style="margin-bottom:1.5rem">
+        <table style="width:100%">
+          <thead><tr><th>Income Range</th><th>Tax Rate</th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--muted)">₹0 – ₹3,00,000</td><td class="mono" style="color:var(--success)">0%</td></tr>
+            <tr><td style="color:var(--muted)">₹3L – ₹7L</td><td class="mono" style="color:var(--rich)">5%</td></tr>
+            <tr><td style="color:var(--muted)">₹7L – ₹10L</td><td class="mono" style="color:var(--mid)">10%</td></tr>
+            <tr><td style="color:var(--muted)">₹10L – ₹12L</td><td class="mono" style="color:var(--mid)">15%</td></tr>
+            <tr><td style="color:var(--muted)">₹12L – ₹15L</td><td class="mono" style="color:var(--accent3)">20%</td></tr>
+            <tr><td style="color:var(--muted)">Above ₹15L</td><td class="mono" style="color:var(--danger)">30%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-title" style="margin-bottom:1rem">Tech Stack</div>
+      <div class="card">
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+          <div style="display:flex;align-items:center;gap:10px"><div style="width:8px;height:8px;border-radius:50%;background:var(--success)"></div><div><strong>Backend:</strong> <span style="color:var(--muted)">Node.js + Express · REST API · Tax Engine</span></div></div>
+          <div style="display:flex;align-items:center;gap:10px"><div style="width:8px;height:8px;border-radius:50%;background:var(--accent)"></div><div><strong>Frontend:</strong> <span style="color:var(--muted)">HTML5 + CSS3 + Vanilla JS · Chart.js</span></div></div>
+          <div style="display:flex;align-items:center;gap:10px"><div style="width:8px;height:8px;border-radius:50%;background:var(--mid)"></div><div><strong>Data:</strong> <span style="color:var(--muted)">TaxTruth CSV · 250 records · Kaggle</span></div></div>
+          <div style="display:flex;align-items:center;gap:10px"><div style="width:8px;height:8px;border-radius:50%;background:var(--rich)"></div><div><strong>Algorithm:</strong> <span style="color:var(--muted)">Gaussian Distribution · CV Classification · 95% CI</span></div></div>
+          <div style="display:flex;align-items:center;gap:10px"><div style="width:8px;height:8px;border-radius:50%;background:var(--bill)"></div><div><strong>API Endpoints:</strong> <span style="color:var(--muted)">/api/compute-tax · /api/dashboard · /api/records</span></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = 'http://localhost:3000';
+let recPage = 1, recType = 'All';
+let dashCharts = {};
+
+// ── HELPERS ──────────────────────────────────────
+const $ = id => document.getElementById(id);
+const fmt = n => n >= 10000000 ? '₹'+(n/10000000).toFixed(1)+'Cr' : n >= 100000 ? '₹'+(n/100000).toFixed(1)+'L' : n >= 1000 ? '₹'+(n/1000).toFixed(0)+'K' : '₹'+n;
+const fmtFull = n => '₹'+Math.round(n).toLocaleString('en-IN');
+const slabColors = {'0%':'#69db7c','5%':'#4ecdc4','10%':'#ffa94d','15%':'#ffa94d','20%':'#f06292','30%':'#ff6b6b'};
+const classBadge = t => { const m={Poor:'bp',MiddleClass:'bm',Rich:'br',Billionaire:'bb'}; return `<span class="badge ${m[t]||'bm'}">${t}</span>`; };
+
+// ── NAV ──────────────────────────────────────────
+function go(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  $('sec-'+id).classList.add('active');
+  document.querySelectorAll('.tab').forEach(b => { if(b.textContent.toLowerCase().startsWith(id.substring(0,4))) b.classList.add('active'); });
+  if(id === 'dashboard') loadDashboard();
+  if(id === 'records') loadRecords('All', document.querySelector('.ftab'));
+}
+
+// ── STARTUP ───────────────────────────────────────
+async function init() {
+  // Check server
+  try {
+    const r = await fetch(API+'/api/stats/summary');
+    const d = await r.json();
+    $('statusDot').classList.add('online');
+    $('statusText').textContent = 'server online';
+    // Update hero stats
+    const cells = $('heroStats').querySelectorAll('.stat-v');
+    cells[0].textContent = d.total;
+    cells[2].textContent = d.exploitedPct+'%';
+  } catch(e) {
+    $('statusText').textContent = 'server offline';
+    $('statusDot').style.background = 'var(--danger)';
+  }
+  // Build GST checkboxes
+  const items = ['Petrol','Electricity','Internet','Basic Groceries','Mobile Recharge','Cooking Gas','Medical Supplies','Fuel','Food','Clothing'];
+  $('gst-checks').innerHTML = items.map(i => `<label style="display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;color:var(--muted);text-transform:none;letter-spacing:0;margin-bottom:0">
+    <input type="checkbox" id="gst-${i}" style="width:auto;padding:0;background:none;border:none" value="${i}"/> ${i}
+  </label>`).join('');
+  $('loader').classList.add('hidden');
+}
+
+// ── DASHBOARD ────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const r = await fetch(API+'/api/dashboard');
+    const d = await r.json();
+    const cs = d.classStats;
+    const labels = cs.map(c => c.class === 'MiddleClass' ? 'Middle' : c.class);
+    const colors = ['#f06292','#ffa94d','#4ecdc4','#b197fc'];
+
+    $('dm1').textContent = d.totalRecords;
+    const nonBill = cs.filter(c=>c.class!=='Billionaire');
+    const avgAll = (nonBill.reduce((s,c)=>s+parseFloat(c.avgRate),0)/nonBill.length).toFixed(1);
+    $('dm2').textContent = avgAll+'%';
+    const expYesPct = Math.round(d.exploitCount.Yes/(d.exploitCount.Yes+d.exploitCount.No+d.exploitCount.Maybe)*100);
+    $('dm3').textContent = expYesPct+'%';
+    const billZero = cs.find(c=>c.class==='Billionaire');
+    $('dm4').textContent = billZero ? billZero.count : '5';
+
+    const mkChart = (id, type, data, opts={}) => {
+      if(dashCharts[id]) dashCharts[id].destroy();
+      dashCharts[id] = new Chart($(id), { type, data, options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},...opts} });
+    };
+
+    mkChart('ch-income','bar',{
+      labels, datasets:[{data:cs.map(c=>c.avgIncome),backgroundColor:colors,borderRadius:6,borderSkipped:false}]
+    },{scales:{y:{type:'logarithmic',ticks:{color:'#7a78a0',callback:v=>fmt(v)},grid:{color:'rgba(255,255,255,0.04)'}},x:{ticks:{color:'#7a78a0'},grid:{display:false}}}});
+
+    mkChart('ch-rate','bar',{
+      labels, datasets:[{data:cs.map(c=>parseFloat(c.avgRate)),backgroundColor:colors,borderRadius:6,borderSkipped:false}]
+    },{scales:{y:{ticks:{color:'#7a78a0',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'},max:20},x:{ticks:{color:'#7a78a0'},grid:{display:false}}}});
+
+    mkChart('ch-exploit','doughnut',{
+      labels:['Yes','No','Maybe'],
+      datasets:[{data:[d.exploitCount.Yes,d.exploitCount.No,d.exploitCount.Maybe],backgroundColor:['#ff6b6b','#69db7c','#ffa94d'],borderWidth:0,hoverOffset:5}]
+    },{plugins:{legend:{display:true,labels:{color:'#7a78a0',font:{size:11}},position:'bottom'}},cutout:'62%'});
+
+    mkChart('ch-class','doughnut',{
+      labels, datasets:[{data:cs.map(c=>c.count),backgroundColor:colors,borderWidth:0,hoverOffset:5}]
+    },{plugins:{legend:{display:true,labels:{color:'#7a78a0',font:{size:11}},position:'bottom'}},cutout:'62%'});
+
+    mkChart('ch-expclass','bar',{
+      labels, datasets:[{data:cs.map(c=>parseInt(c.exploitedPct)),backgroundColor:colors,borderRadius:6,borderSkipped:false}]
+    },{scales:{y:{ticks:{color:'#7a78a0',callback:v=>v+'%'},grid:{color:'rgba(255,255,255,0.04)'},max:100},x:{ticks:{color:'#7a78a0'},grid:{display:false}}}});
+
+    const profLabels = d.profStats.map(p=>p.profession);
+    const profVals = d.profStats.map(p=>p.avgIncome);
+    if(dashCharts['ch-prof']) dashCharts['ch-prof'].destroy();
+    dashCharts['ch-prof'] = new Chart($('ch-prof'), {
+      type:'bar',
+      data:{labels:profLabels,datasets:[{data:profVals,backgroundColor:'#7c6af788',borderRadius:4,borderSkipped:false}]},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{x:{ticks:{color:'#7a78a0',callback:v=>fmt(v)},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#7a78a0',font:{size:11}},grid:{display:false}}}}
+    });
+  } catch(e) {
+    console.error('Dashboard error:', e);
+  }
+}
+
+// ── CALCULATOR ───────────────────────────────────
+async function computeTax() {
+  const name    = $('f-name').value.trim() || 'Taxpayer';
+  const city    = $('f-city').value.trim() || 'India';
+  const cls     = $('f-class').value;
+  const prof    = $('f-prof').value;
+  const income  = parseFloat($('f-income').value);
+  const varType = $('f-var').value;
+  const deduct  = parseFloat($('f-deduct').value) || 0;
+  const hra     = parseFloat($('f-hra').value) || 0;
+
+  if (!income || income <= 0) {
+    $('calcError').textContent = 'Please enter a valid monthly income.';
+    $('calcError').style.display = 'block';
+    return;
+  }
+  $('calcError').style.display = 'none';
+
+  // Loading state
+  $('calcBtn').disabled = true;
+  $('calcSpin').style.display = 'block';
+  $('calcBtnText').textContent = 'Computing...';
+
+  try {
+    const res = await fetch(API+'/api/compute-tax', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ name, incomeClass:cls, profession:prof, monthlyIncome:income, variability:varType, deductions:deduct+hra, city })
+    });
+    const data = await res.json();
+    if(data.error) throw new Error(data.error);
+    renderResult(data);
+  } catch(e) {
+    $('calcError').textContent = 'Error: '+e.message+' — Is the server running? Run: node server.js';
+    $('calcError').style.display = 'block';
+  } finally {
+    $('calcBtn').disabled = false;
+    $('calcSpin').style.display = 'none';
+    $('calcBtnText').textContent = 'Calculate My Tax →';
+  }
+}
+
+function renderResult(d) {
+  const ia = d.incomeAnalysis, tc = d.taxComputation, dc = d.datasetComparison;
+  const pCls = {STABLE:'stable',MODERATE:'moderate',VOLATILE:'volatile'}[ia.pattern.type]||'moderate';
+  const cmpDir = parseFloat(dc.yourVsAvgIncome) > 0 ? '↑' : '↓';
+  const cmpCol = parseFloat(dc.yourVsAvgIncome) > 0 ? 'var(--success)' : 'var(--danger)';
+
+  const slabHTML = tc.breakdown.map(b => {
+    const pct = Math.min(100, tc.totalTax > 0 ? (b.taxAmount/tc.totalTax*100) : 0);
+    return `<div class="slab-row2">
+      <span class="slab-lbl2">${b.rate}</span>
+      <div class="slab-bar-wrap"><div class="slab-fill" style="width:${pct}%;background:${slabColors[b.rate]||'#7c6af7'}"></div></div>
+      <span class="slab-amt" style="color:${slabColors[b.rate]||'#7c6af7'}">${fmtFull(b.taxAmount)}</span>
+    </div>`;
+  }).join('') || '<div style="color:var(--muted);font-size:12px">Income below taxable threshold — No tax payable</div>';
+
+  const similarHTML = d.similarProfiles.slice(0,4).map(p =>
+    `<div class="profile-card">
+      <div class="profile-left">
+        <div class="avatar">${p.profession.charAt(0)}</div>
+        <div><div style="font-size:13px">${p.profession}</div><div style="font-size:11px;color:var(--muted)">${p.location}</div></div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-family:'DM Mono',monospace;font-size:12px">${fmtFull(p.income)}/mo</div>
+        <div style="font-size:11px;color:var(--muted)">${p.effRate}% tax rate</div>
+      </div>
+    </div>`).join('');
+
+  $('resultPlaceholder').style.display = 'none';
+  $('resultContent').style.display = 'block';
+  $('resultContent').innerHTML = `
+    <!-- Header -->
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:1.2rem;padding-bottom:1rem;border-bottom:1px solid var(--border)">
+      <div class="avatar" style="width:42px;height:42px;font-size:16px">${d.taxpayer.name.charAt(0).toUpperCase()}</div>
+      <div style="flex:1">
+        <div style="font-weight:500;font-size:15px">${d.taxpayer.name}</div>
+        <div style="font-size:12px;color:var(--muted)">${d.taxpayer.profession} · ${d.taxpayer.city}</div>
+      </div>
+      ${classBadge(d.taxpayer.incomeClass)}
+    </div>
+
+    <!-- Income Analysis -->
+    <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Income Analysis</div>
+    <div class="r-row"><span class="r-key">Monthly Mean</span><span class="r-val">${fmtFull(ia.monthlyMean)}</span></div>
+    <div class="r-row"><span class="r-key">Std Deviation (σ)</span><span class="r-val">${fmtFull(ia.stdDeviation)}</span></div>
+    <div class="r-row"><span class="r-key">Predicted Annual</span><span class="r-val">${fmtFull(ia.annualGross)}</span></div>
+    <div class="r-row"><span class="r-key">95% CI Range</span><span class="r-val" style="font-size:11px">${fmtFull(ia.ci95Low)} – ${fmtFull(ia.ci95High)}</span></div>
+    <div class="r-row" style="margin-bottom:1rem"><span class="r-key">Income Pattern</span><span class="pattern-tag ${pCls}">${ia.pattern.type} · ${ia.pattern.desc}</span></div>
+
+    <!-- Slab Breakdown -->
+    <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px">Tax Slab Breakdown</div>
+    <div style="margin-bottom:1rem">${slabHTML}</div>
+
+    <!-- Tax Numbers -->
+    <div class="r-row"><span class="r-key">Gross Annual Income</span><span class="r-val">${fmtFull(tc.grossIncome)}</span></div>
+    <div class="r-row"><span class="r-key">Total Deductions</span><span class="r-val" style="color:var(--success)">− ${fmtFull(tc.totalDeductions)}</span></div>
+    <div class="r-row"><span class="r-key">Taxable Income</span><span class="r-val">${fmtFull(tc.taxableIncome)}</span></div>
+    <div class="r-row"><span class="r-key">Effective Rate</span><span class="r-val" style="color:var(--mid)">${tc.effectiveRate}%</span></div>
+    <div class="r-row"><span class="r-key">Marginal Rate</span><span class="r-val">${tc.marginalRate}</span></div>
+
+    <div class="r-total">
+      <span style="font-weight:500">Total Tax Payable</span>
+      <span class="r-total-val">${fmtFull(tc.totalTax)}</span>
+    </div>
+
+    <!-- Best/Worst -->
+    <div class="tax-case-grid">
+      <div class="case-box case-best"><div class="case-lbl">Best Case (low income month)</div><div class="case-val" style="color:var(--success)">${fmtFull(tc.bestCaseTax)}</div></div>
+      <div class="case-box case-worst"><div class="case-lbl">Worst Case (high income month)</div><div class="case-val" style="color:var(--danger)">${fmtFull(tc.worstCaseTax)}</div></div>
+    </div>
+
+    <!-- Dataset comparison -->
+    <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:1rem 0 8px">Dataset Comparison (${d.taxpayer.incomeClass})</div>
+    <div class="compare-grid">
+      <div class="cmp-card" style="background:rgba(124,106,247,.08);border:1px solid rgba(124,106,247,.2)">
+        <div class="cmp-val">${fmtFull(dc.avgClassIncome)}</div>
+        <div class="cmp-lbl">Avg class income/mo</div>
+      </div>
+      <div class="cmp-card" style="background:rgba(255,169,77,.08);border:1px solid rgba(255,169,77,.2)">
+        <div class="cmp-val">${dc.avgClassTaxRate}%</div>
+        <div class="cmp-lbl">Avg class tax rate</div>
+      </div>
+      <div class="cmp-card" style="background:rgba(${parseFloat(dc.yourVsAvgIncome)>0?'105,219,124':'255,107,107'},.08);border:1px solid rgba(${parseFloat(dc.yourVsAvgIncome)>0?'105,219,124':'255,107,107'},.2)">
+        <div class="cmp-val" style="color:${cmpCol}">${cmpDir} ${Math.abs(dc.yourVsAvgIncome)}%</div>
+        <div class="cmp-lbl">vs avg class income</div>
+      </div>
+    </div>
+
+    <!-- Tip -->
+    <div class="tip-box">
+      💡 <strong>Monthly Savings Advice:</strong> Set aside <strong style="color:var(--accent)">${fmtFull(tc.monthlySavings)}/month</strong> to cover your annual tax liability.
+    </div>
+
+    <!-- Similar Profiles -->
+    <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:1rem 0 8px">Similar Profiles in Dataset</div>
+    ${similarHTML}
+  `;
+}
+
+// ── RECORDS TABLE ─────────────────────────────────
+async function loadRecords(type, btn) {
+  recType = type; recPage = 1;
+  document.querySelectorAll('.ftab').forEach(b => b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  await fetchRecords();
+}
+
+async function fetchRecords() {
+  try {
+    const url = `${API}/api/records?type=${recType}&page=${recPage}&limit=15`;
+    const res = await fetch(url);
+    const d = await res.json();
+    const tbody = $('recordsBody');
+    tbody.innerHTML = d.data.map(r => {
+      const erc = {Yes:'e-yes',No:'e-no',Maybe:'e-maybe'}[r.exploited]||'e-maybe';
+      const rc = parseFloat(r.effRate);
+      const rateColor = rc>15?'var(--danger)':rc>8?'var(--mid)':'var(--success)';
+      return `<tr>
+        <td class="mono" style="color:var(--muted)">#${r.id}</td>
+        <td>${classBadge(r.type)}</td>
+        <td>${r.profession}</td>
+        <td class="mono">${fmtFull(r.income)}</td>
+        <td class="mono">${fmtFull(r.tax)}</td>
+        <td class="mono" style="color:${rateColor}">${r.effRate}%</td>
+        <td style="font-size:12px">${r.govtBenefit==='Yes'?'<span style="color:var(--success)">✓ Yes</span>':'<span style="color:var(--muted)">✗ No</span>'}</td>
+        <td><span class="${erc}">${r.exploited}</span></td>
+        <td style="color:var(--muted);font-size:12px">${r.location}</td>
+      </tr>`;
+    }).join('');
+    $('pageInfo').textContent = `Page ${d.page} of ${d.pages} · ${d.total} records`;
+    $('prevBtn').disabled = recPage <= 1;
+    $('nextBtn').disabled = recPage >= d.pages;
+    window._recPages = d.pages;
+  } catch(e) {
+    $('recordsBody').innerHTML = '<tr><td colspan="9" style="text-align:center;padding:2rem;color:var(--danger)">Failed to load — is server running?</td></tr>';
+  }
+}
+
+function changePage(dir) {
+  const max = window._recPages || 99;
+  recPage = Math.max(1, Math.min(max, recPage + dir));
+  fetchRecords();
+}
+
+// ── BOOT ─────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
